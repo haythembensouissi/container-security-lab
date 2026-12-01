@@ -1,0 +1,34 @@
+- rule: Shell Spawned in Container (any)
+  desc: Shell started in a container, including non-interactive exec
+  condition: >
+    evt.type in (execve, execveat) and container.id != host
+    and proc.name in (sh, bash, ash, zsh)
+  output: >
+    Shell in container (user=%user.name container=%container.name
+    image=%container.image.repository:%container.image.tag
+    cmd=%proc.cmdline parent=%proc.pname tty=%proc.tty)
+  priority: WARNING
+  tags: [container, shell, T1609]
+
+- rule: Docker Socket Accessed from Container
+  desc: Container process connects to the Docker socket
+  condition: >
+    evt.type=connect and container.id != host
+    and fd.typechar=u and fd.name contains docker.sock
+  output: >
+    Docker socket access from container (container=%container.name
+    image=%container.image.repository cmd=%proc.cmdline)
+  priority: CRITICAL
+  tags: [container, escape, T1611]
+
+- rule: Write Below Binary Dir in Container
+  desc: File created or modified in a system binary directory
+  condition: >
+    evt.type in (open, openat, openat2) and container.id != host
+    and evt.is_open_write=true
+    and fd.directory in (/bin, /sbin, /usr/bin, /usr/sbin)
+  output: >
+    Write below binary dir (file=%fd.name container=%container.name
+    cmd=%proc.cmdline)
+  priority: ERROR
+  tags: [container, persistence, T1036]

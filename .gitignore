@@ -1,0 +1,6 @@
+.venv/
+data/events_*.jsonl
+__pycache__/
+.ipynb_checkpoints/
+.env
+*.swp

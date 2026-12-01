@@ -1,0 +1,41 @@
+name: vulnlab
+
+services:
+  web-root:            # M1: old image, runs as root
+    image: nginx:1.14
+    container_name: web-root
+    user: root
+    ports: ["127.0.0.1:8080:80"]
+    networks: [labnet]
+
+  privbox:             # M2: privileged container
+    image: alpine:3.12
+    container_name: privbox
+    privileged: true
+    command: sleep infinity
+    networks: [labnet]
+
+  sockbox:             # M3: Docker socket mounted
+    image: alpine:3.12
+    container_name: sockbox
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    command: sleep infinity
+    networks: [labnet]
+
+  db:                  # M4: weak hardcoded secret, old image
+    image: mysql:5.7
+    container_name: db
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+    ports: ["127.0.0.1:3306:3306"]
+    networks: [labnet]
+
+  attacker:            # scan source inside the lab network
+    image: alpine:3.20
+    container_name: attacker
+    command: sleep infinity
+    networks: [labnet]
+
+networks:
+  labnet:
+    driver: bridge

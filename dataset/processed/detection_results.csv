@@ -1,0 +1,65 @@
+scenario,timestamp,rule,priority,container,container_id,image,process,parent_process,command,executable,file,network_ip,network_port,user,mitre_tags
+S1,2026-12-06T11:21:46.949219326Z,Shell Spawned in Container (any),Warning,web-root,787cd6d8b897,nginx:1.14,,containerd-shim,"sh -c id; echo ""Falco S1 test""",,,,,root,"T1609,container,shell"
+S1,2026-12-06T11:23:09.344155050Z,Shell Spawned in Container (any),Warning,web-root,787cd6d8b897,nginx:1.14,,runc,sh -c cat /etc/shadow >/dev/null,,,,,root,"T1609,container,shell"
+S1,2026-12-06T12:05:57.959691559Z,Shell Spawned in Container (any),Warning,web-root,787cd6d8b897,nginx:1.14,,containerd-shim,sh -c cat /etc/shadow >/dev/null,,,,,root,"T1609,container,shell"
+S1,2026-12-06T12:06:39.002381125Z,Shell Spawned in Container (any),Warning,sockbox,f115be622447,alpine:3.12,,containerd-shim,sh -c ls -l /var/run/docker.sock,,,,,root,"T1609,container,shell"
+S1,2026-12-06T12:06:57.416006808Z,Shell Spawned in Container (any),Warning,sockbox,f115be622447,alpine:3.12,,containerd-shim,"sh -c command -v docker || echo ""Docker CLI not installed""",,,,,root,"T1609,container,shell"
+S1,2026-12-06T12:08:27.113506430Z,Shell Spawned in Container (any),Warning,attacker,2b5baa98162e,alpine:3.20,,containerd-shim,"sh -c command -v nmap || echo ""Nmap not installed""",,,,,root,"T1609,container,shell"
+S1,2026-12-07T13:27:21.004527339Z,Shell Spawned in Container (any),Warning,attacker,2b5baa98162e,alpine:3.20,,containerd-shim,"sh -c 
+echo ""===== AVAILABLE DOWNLOAD TOOLS =====""
+command -v wget || true
+command -v curl || true
+
+echo ""===== CONTAINER IDENTITY =====""
+id
+
+echo ""===== CURRENT DIRECTORY =====""
+pwd
+",,,,,root,"T1609,container,shell"
+S1,2026-12-07T13:28:05.695956931Z,Shell Spawned in Container (any),Warning,attacker,2b5baa98162e,alpine:3.20,,runc,"sh -c 
+cp /bin/busybox /tmp/diagnostic-tool
+chmod +x /tmp/diagnostic-tool
+
+echo ""===== EXECUTING NEW BINARY =====""
+/tmp/diagnostic-tool echo ""S5 harmless executable test""
+
+echo ""===== BINARY INFORMATION =====""
+ls -l /tmp/diagnostic-tool
+file /tmp/diagnostic-tool 2>/dev/null || true
+",,,,,root,"T1609,container,shell"
+S1,2026-12-07T13:31:28.055535327Z,Shell Spawned in Container (any),Warning,privbox,bcaa3cbb47f0,alpine:3.12,,containerd-shim,"sh -c 
+echo ""===== IDENTITY =====""
+id
+
+echo ""===== BINARY DIRECTORY =====""
+ls -ld /usr/bin
+
+echo ""===== WRITE TEST =====""
+test -w /usr/bin && echo ""Writable"" || echo ""Not writable""
+",,,,,root,"T1609,container,shell"
+S1,2026-12-07T13:32:03.398781074Z,Shell Spawned in Container (any),Warning,privbox,bcaa3cbb47f0,alpine:3.12,,containerd-shim,"sh -c 
+echo ""S6 Falco detection test"" > /usr/bin/s6-test-marker
+
+echo ""===== CREATED FILE =====""
+ls -l /usr/bin/s6-test-marker
+
+echo ""===== FILE CONTENT =====""
+cat /usr/bin/s6-test-marker
+",,,,,root,"T1609,container,shell"
+S2,2026-12-06T11:23:09.409785499Z,Read sensitive file untrusted,Warning,web-root,787cd6d8b897,nginx:1.14,cat,sh,cat /etc/shadow,,/etc/shadow,,,root,"T1555,container,filesystem,host,maturity_stable,mitre_credential_access"
+S2,2026-12-06T12:05:57.962379038Z,Read sensitive file untrusted,Warning,web-root,787cd6d8b897,nginx:1.14,cat,sh,cat /etc/shadow,,/etc/shadow,,,root,"T1555,container,filesystem,host,maturity_stable,mitre_credential_access"
+S3,2026-12-06T12:07:26.129908721Z,Docker Socket Accessed from Container,Critical,sockbox,f115be622447,alpine:3.12,,,docker ps --format table {{.Names}}\t{{.Image}}\t{{.Status}},,,,,,"T1611,container,escape"
+S4,2026-12-07T13:25:26.309336341Z,Nmap Network Scan from Container,Warning,attacker,2b5baa98162e,alpine:3.20,nmap,,"nmap -sT -Pn -p 80,3306 web-root db",,,172.18.0.4,80,,"T1046,container,discovery,network"
+S4,2026-12-07T13:25:26.309421784Z,Nmap Network Scan from Container,Warning,attacker,2b5baa98162e,alpine:3.20,nmap,,"nmap -sT -Pn -p 80,3306 web-root db",,,172.18.0.3,80,,"T1046,container,discovery,network"
+S4,2026-12-07T13:25:26.309479591Z,Nmap Network Scan from Container,Warning,attacker,2b5baa98162e,alpine:3.20,nmap,,"nmap -sT -Pn -p 80,3306 web-root db",,,172.18.0.4,3306,,"T1046,container,discovery,network"
+S4,2026-12-07T13:25:26.309504793Z,Nmap Network Scan from Container,Warning,attacker,2b5baa98162e,alpine:3.20,nmap,,"nmap -sT -Pn -p 80,3306 web-root db",,,172.18.0.3,3306,,"T1046,container,discovery,network"
+S5,2026-12-07T13:28:05.704889538Z,Drop and execute new binary in container,Critical,attacker,2b5baa98162e,alpine:3.20,diagnostic-tool,sh,diagnostic-tool echo S5 harmless executable test,/tmp/diagnostic-tool,,,,root,"PCI_DSS_11.5.1,TA0003,container,maturity_stable,mitre_persistence,process"
+S6,2026-12-07T13:32:03.402776511Z,Write Below Binary Dir in Container,Error,privbox,bcaa3cbb47f0,alpine:3.12,,,"sh -c 
+echo ""S6 Falco detection test"" > /usr/bin/s6-test-marker
+
+echo ""===== CREATED FILE =====""
+ls -l /usr/bin/s6-test-marker
+
+echo ""===== FILE CONTENT =====""
+cat /usr/bin/s6-test-marker
+",,/usr/bin/s6-test-marker,,,,"T1036,container,persistence"
